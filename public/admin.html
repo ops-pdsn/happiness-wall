@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Approve photos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0
+    }
+
+    body {
+      font-family: Inter, system-ui, sans-serif;
+      background: #0d0a1f;
+      color: #fff7ec;
+      padding: 22px;
+      min-height: 100vh
+    }
+
+    h1 {
+      font-family: Fredoka;
+      font-size: 26px
+    }
+
+    .bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .count {
+      background: rgba(255, 255, 255, .1);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 600
+    }
+
+    a.link {
+      color: #25f4ee;
+      text-decoration: none;
+      font-weight: 600
+    }
+
+    .bell {
+      background: rgba(255, 46, 136, .16);
+      color: #ff8fbf;
+      border: 1px solid rgba(255, 46, 136, .45);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px
+    }
+
+    .status {
+      font-size: 13px;
+      opacity: .7;
+      margin-bottom: 18px;
+      min-height: 18px
+    }
+
+    .status.err {
+      color: #ff8fae;
+      opacity: 1
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 16px
+    }
+
+    .item {
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 16px;
+      padding: 10px
+    }
+
+    .item img {
+      width: 100%;
+      border-radius: 10px;
+      display: block;
+      aspect-ratio: 1;
+      object-fit: cover
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px
+    }
+
+    button.act {
+      flex: 1;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px;
+      font-family: Fredoka;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer
+    }
+
+    .ok {
+      background: #25f4ee;
+      color: #06302e
+    }
+
+    .no {
+      background: #ff2e88;
+      color: #fff
+    }
+
+    button:active {
+      transform: translateY(1px)
+    }
+
+    .empty {
+      opacity: .7;
+      margin-top: 40px;
+      text-align: center;
+      font-size: 18px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bar">
+    <h1>Photos waiting for approval</h1>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <span class="count" id="count">0 waiting</span>
+      <button class="bell" id="bellBtn">🔔 Enable alerts</button>
+      <a class="link" href="/screen" target="_blank">Open wall ↗</a>
+    </div>
+  </div>
+  <div class="status" id="status">Starting…</div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">No photos waiting right now. New uploads appear here automatically.</div>
+
+  <script>
+    const grid = document.getElementById('grid'), empty = document.getElementById('empty');
+    const countEl = document.getElementById('count'), statusEl = document.getElementById('status'), bellBtn = document.getElementById('bellBtn');
+    const baseTitle = document.title;
+    let alertsOn = false;
+
+    // sound generated in code (no audio file)
+    let audioCtx = null;
+    function beep() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination);
+        o.type = 'sine'; o.frequency.value = 880; const t = audioCtx.currentTime;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .45);
+        o.start(t); o.stop(t + .47);
+      } catch (e) { console.log('beep failed', e); }
+    }
+
+    bellBtn.addEventListener('click', () => {
+      alertsOn = true; bellBtn.textContent = '🔔 Alerts on'; bellBtn.disabled = true; beep();
+      if ('Notification' in window) Notification.requestPermission().catch(() => { });
+    });
+
+    // keep sound ready when you switch back to this tab
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); document.title = baseTitle; } });
+
+    function alertNewPhoto() {
+      if (!alertsOn) return;
+      beep();
+      if (document.hidden) document.title = '🔔 New photo! • ' + baseTitle;
+      if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('New photo waiting', { body: 'A photo needs your approval' }); } catch (e) { } }
+    }
+
+    async function act(id, what) {
+      try {
+        const r = await fetch('/api/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+        if (!r.ok) throw new Error('server returned ' + r.status); refresh();
+      } catch (e) { alert('Could not ' + what + ' this photo:\n' + e.message + '\n\nIs the server still running?'); }
+    }
+
+    async function refresh() {
+      let list; try { const r = await fetch('/api/pending'); if (!r.ok) throw 0; list = await r.json(); }
+      catch (e) { statusEl.textContent = '⚠ Cannot reach the server — is it still running in the terminal?'; statusEl.classList.add('err'); return; }
+      statusEl.classList.remove('err'); statusEl.textContent = 'Live • last checked ' + new Date().toLocaleTimeString();
+      countEl.textContent = list.length + ' waiting'; empty.style.display = list.length ? 'none' : 'block';
+      grid.innerHTML = '';
+      list.forEach(p => {
+        const el = document.createElement('div'); el.className = 'item';
+        const img = document.createElement('img'); img.src = '/uploads/' + p.filename;
+        const row = document.createElement('div'); row.className = 'row';
+        const ok = document.createElement('button'); ok.className = 'act ok'; ok.textContent = 'Approve';
+        const no = document.createElement('button'); no.className = 'act no'; no.textContent = 'Reject';
+        ok.onclick = () => act(p.id, 'approve'); no.onclick = () => act(p.id, 'reject');
+        row.append(ok, no); el.append(img, row); grid.appendChild(el);
+      });
+    }
+
+    // ---- live push: ring the instant a photo arrives (no manual refresh) ----
+    function connect() {
+      try {
+        const es = new EventSource('/api/events');
+        es.onmessage = (e) => {
+          let d = {}; try { d = JSON.parse(e.data); } catch (_) { }
+          if (d.type === 'new') alertNewPhoto(); refresh();
+        };
+        es.onerror = () => { /* browser auto-reconnects */ };
+      } catch (e) { }
+    }
+
+    refresh(); connect();
+    setInterval(refresh, 8000);   // fallback only; live push does the real-time work
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Add your photo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg0: #0c0a1a;
+      --magenta: #ff2e88;
+      --purple: #7b2ff7;
+      --orange: #ff9a3d;
+      --cyan: #25f4ee;
+      --yellow: #feda75;
+      --cream: #fff7ec;
+      --insta: linear-gradient(135deg, #feda75 0%, #fa7e1e 25%, #d62976 60%, #962fbf 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, sans-serif;
+      color: var(--cream);
+      background: var(--bg0);
+      min-height: 100dvh;
+      padding: 20px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow-x: hidden
+    }
+
+    /* Instagram-neon glow background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -20%;
+      z-index: -1;
+      background:
+        radial-gradient(40% 40% at 18% 18%, rgba(255, 46, 136, .40), transparent 60%),
+        radial-gradient(45% 45% at 85% 12%, rgba(123, 47, 247, .40), transparent 60%),
+        radial-gradient(52% 52% at 75% 88%, rgba(37, 244, 238, .28), transparent 60%),
+        radial-gradient(45% 45% at 12% 92%, rgba(255, 154, 61, .34), transparent 60%);
+      filter: blur(26px);
+      animation: drift 18s ease-in-out infinite alternate
+    }
+
+    @keyframes drift {
+      to {
+        transform: translate(4%, -3%) scale(1.12)
+      }
+    }
+
+    h1 {
+      font-family: Fredoka;
+      font-weight: 700;
+      font-size: 28px;
+      margin: 6px 0 2px;
+      text-align: center;
+      line-height: 1.05
+    }
+
+    .sub {
+      opacity: .85;
+      font-size: 14px;
+      margin: 0 0 16px;
+      text-align: center
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 22px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .12);
+      display: grid;
+      place-items: center
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: none
+    }
+
+    #cv2 {
+      display: block
+    }
+
+    .hint {
+      padding: 0 26px;
+      text-align: center;
+      opacity: .85
+    }
+
+    .hint .big {
+      font-family: Fredoka;
+      font-size: 50px;
+      line-height: 1
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 16px;
+      font-family: Fredoka;
+      font-weight: 600;
+      font-size: 17px;
+      padding: 15px 18px;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 14px;
+      color: #fff;
+      background: var(--insta);
+      box-shadow: 0 8px 24px rgba(214, 41, 118, .45);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, .12);
+      color: var(--cream);
+      font-weight: 500;
+      box-shadow: none
+    }
+
+    .btn:active {
+      transform: translateY(1px)
+    }
+
+    .btn[disabled] {
+      opacity: .5;
+      pointer-events: none
+    }
+
+    input[type=file] {
+      display: none
+    }
+
+    .label {
+      font-size: 13px;
+      opacity: .8;
+      margin: 16px 0 8px;
+      font-weight: 600
+    }
+
+    .frames {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px
+    }
+
+    .frames button {
+      border: 2px solid transparent;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .08);
+      color: var(--cream);
+      font-family: Fredoka;
+      font-size: 12px;
+      padding: 9px 2px;
+      cursor: pointer
+    }
+
+    .frames button.active {
+      border-color: var(--cyan);
+      background: rgba(37, 244, 238, .16);
+      box-shadow: 0 0 12px rgba(37, 244, 238, .4)
+    }
+
+    .emojis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .emojis button {
+      font-size: 22px;
+      line-height: 1;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .08);
+      padding: 7px 9px;
+      cursor: pointer
+    }
+
+    .emojis button.active {
+      border-color: var(--magenta);
+      background: rgba(255, 46, 136, .18);
+      box-shadow: 0 0 12px rgba(255, 46, 136, .45)
+    }
+
+    .step {
+      display: none
+    }
+
+    .step.on {
+      display: block
+    }
+
+    .share {
+      display: flex;
+      gap: 10px
+    }
+
+    .share .btn {
+      margin-top: 0
+    }
+
+    /* waiting */
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 5px solid rgba(255, 255, 255, .18);
+      border-top-color: var(--magenta);
+      animation: spin 1s linear infinite;
+      margin: 0 auto 18px
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .waitTitle {
+      font-family: Fredoka;
+      font-size: 22px;
+      text-align: center
+    }
+
+    .waitSub {
+      opacity: .82;
+      text-align: center;
+      font-size: 14px;
+      margin-top: 6px
+    }
+
+    /* success */
+    .celebrate {
+      position: relative
+    }
+
+    #confetti {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 3
+    }
+
+    #bubbles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      overflow: hidden
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: 34%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      background: rgba(255, 255, 255, .16);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, .25);
+      color: #fff;
+      font-family: Fredoka;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+      opacity: 0;
+      animation: floatUp 4.2s ease-out forwards
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translate(-50%, 20px) scale(.8);
+        opacity: 0
+      }
+
+      15% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1)
+      }
+
+      80% {
+        opacity: 1
+      }
+
+      100% {
+        transform: translate(-50%, -170px) scale(1);
+        opacity: 0
+      }
+    }
+
+    .ok {
+      font-family: Fredoka;
+      font-size: 24px;
+      text-align: center;
+      margin: 14px 0 6px;
+      position: relative;
+      z-index: 5
+    }
+
+    .note {
+      background: rgba(37, 244, 238, .12);
+      border: 1px solid rgba(37, 244, 238, .32);
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.4;
+      position: relative;
+      z-index: 5
+    }
+
+    .tag {
+      display: inline-block;
+      background: rgba(255, 46, 136, .18);
+      color: #ff8fbf;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 14px
+    }
+
+    .rejectBox {
+      background: rgba(255, 46, 136, .12);
+      border: 1px solid rgba(255, 46, 136, .4);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      margin-top: 10px
+    }
+
+    .rejectBox .big {
+      font-size: 34px
+    }
+  </style>
+</head>
+
+<body>
+  <h1 id="title">Add your photo</h1>
+  <p class="sub">Pick a frame, add happy stickers, snap a selfie ✨</p>
+
+  <div class="card">
+
+    <!-- STEP 1 -->
+    <div class="step on" id="step1">
+      <div class="stage">
+        <canvas id="cv"></canvas>
+        <div class="hint" id="hint">
+          <div class="big">📸</div>
+          <div>Tap below to take your photo</div>
+        </div>
+      </div>
+
+      <div class="label">Choose a frame</div>
+      <div class="frames" id="frames"></div>
+
+      <div class="label">Add happy stickers (tap to add / remove)</div>
+      <div class="emojis" id="emojis"></div>
+
+      <label class="btn" for="file" id="snapBtn">Take / choose photo</label>
+      <input id="file" type="file" accept="image/*" capture="user" />
+      <button class="btn" id="postBtn" disabled>Post to the wall</button>
+    </div>
+
+    <!-- STEP 2: waiting -->
+    <div class="step" id="step2">
+      <div style="margin-top:30px">
+        <div class="spinner"></div>
+        <div class="waitTitle">Sending to the host for approval…</div>
+        <div class="waitSub">This usually takes a few seconds. Keep this tab open.</div>
+      </div>
+    </div>
+
+    <!-- STEP 3: approved -->
+    <div class="step" id="step3">
+      <div class="celebrate" id="celebrate">
+        <canvas id="confetti"></canvas>
+        <div id="bubbles"></div>
+        <div class="stage"><canvas id="cv2"></canvas></div>
+        <p class="ok">🎉 You're on the Wall! 🎉</p>
+        <div class="note">📺 Your photo will go live on the big screen <b>within ~2 minutes</b> — keep an eye out!</div>
+        <p style="text-align:center;margin-top:12px"><span class="tag" id="tagText"></span></p>
+        <div class="share">
+          <button class="btn" id="shareBtn">Share</button>
+          <button class="btn secondary" id="againBtn">Add another</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4: rejected -->
+    <div class="step" id="step4">
+      <div class="rejectBox">
+        <div class="big">🙈</div>
+        <div class="waitTitle">That photo didn't make the cut</div>
+        <div class="waitSub">It wasn't suitable for the big screen. Please try a different photo!</div>
+      </div>
+      <button class="btn" id="retryBtn" style="margin-top:16px">Take another photo</button>
+    </div>
+
+  </div>
+
+  <script>
+    /* ====== EDIT THESE ====== */
+    const EVENT_TITLE = "Happiness Wall";
+    const EVENT_HASHTAG = "#HappinessWall";
+    /* ======================== */
+
+    document.getElementById('title').textContent = EVENT_TITLE;
+    document.getElementById('tagText').textContent = "Share with " + EVENT_HASHTAG;
+
+    const S = 1080;
+    let photo = null;
+    let current = 'polaroid';
+    let stickers = [];                 // chosen emojis, drawn on the photo
+    const EMOJI_SLOTS = [             // where stickers sit (avoids the centre/face)
+      { x: .16, y: .16 }, { x: .84, y: .16 }, { x: .16, y: .84 }, { x: .84, y: .84 }, { x: .5, y: .12 }, { x: .5, y: .88 }
+    ];
+    const EMOJI_CHOICES = ["😄", "😍", "🥳", "❤️", "✨", "🎉", "🌈", "⭐", "🔥", "😎"];
+
+    // ---- 8 frames ----
+    const frames = {
+      polaroid(ctx) {
+        ctx.fillStyle = "#fff"; const m = S * 0.05;
+        ctx.fillRect(0, 0, S, m); ctx.fillRect(0, S - S * 0.17, S, S * 0.17); ctx.fillRect(0, 0, m, S); ctx.fillRect(S - m, 0, m, S);
+        ctx.fillStyle = "#2b2b3a"; ctx.font = "600 46px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText(EVENT_HASHTAG, S / 2, S - S * 0.055);
+      },
+      gold(ctx) {
+        ctx.strokeStyle = "#ffcf5c"; ctx.lineWidth = 8; ctx.strokeRect(34, 34, S - 68, S - 68);
+        ctx.lineWidth = 3; ctx.strokeRect(58, 58, S - 116, S - 116); ctx.fillStyle = "rgba(20,12,40,.55)"; ctx.fillRect(0, S - 130, S, 130);
+        ctx.fillStyle = "#ffcf5c"; ctx.textAlign = "center"; ctx.font = "700 40px Fredoka, sans-serif"; ctx.fillText(EVENT_TITLE, S / 2, S - 78);
+        ctx.font = "500 30px Inter, sans-serif"; ctx.fillText(EVENT_HASHTAG, S / 2, S - 38);
+      },
+      neon(ctx) {
+        ctx.save(); ctx.shadowColor = "#25f4ee"; ctx.shadowBlur = 40; ctx.strokeStyle = "#25f4ee"; ctx.lineWidth = 10; ctx.strokeRect(40, 40, S - 80, S - 80);
+        ctx.shadowColor = "#ff2e88"; ctx.strokeStyle = "#ff2e88"; ctx.lineWidth = 6; ctx.strokeRect(40, 40, S - 80, S - 80); ctx.restore();
+        ctx.fillStyle = "#ff2e88"; ctx.textAlign = "center"; ctx.font = "700 44px Fredoka, sans-serif"; ctx.shadowColor = "#ff2e88"; ctx.shadowBlur = 18; ctx.fillText(EVENT_HASHTAG, S / 2, S - 46); ctx.shadowBlur = 0;
+      },
+      hearts(ctx) {
+        ctx.fillStyle = "#fff"; const m = S * 0.045; ctx.fillRect(0, 0, S, m); ctx.fillRect(0, S - m, S, m); ctx.fillRect(0, 0, m, S); ctx.fillRect(S - m, 0, m, S);
+        ctx.font = "60px serif"; ctx.fillText("💖", 30, 90); ctx.fillText("💛", S - 90, 90); ctx.fillText("💖", S - 90, S - 40); ctx.fillText("💛", 30, S - 40);
+        ctx.fillStyle = "#ff2e88"; ctx.textAlign = "center"; ctx.font = "700 42px Fredoka, sans-serif"; ctx.fillText(EVENT_HASHTAG, S / 2, S - 60);
+      },
+      pastel(ctx) {
+        ctx.fillStyle = "#fdf2ff"; const m = S * 0.06; ctx.fillRect(0, 0, S, m); ctx.fillRect(0, S - m, S, m); ctx.fillRect(0, 0, m, S); ctx.fillRect(S - m, 0, m, S);
+        ctx.strokeStyle = "#caa6e8"; ctx.lineWidth = 4; ctx.strokeRect(m + 6, m + 6, S - 2 * m - 12, S - 2 * m - 12);
+        ctx.fillStyle = "#9b6bc4"; ctx.textAlign = "center"; ctx.font = "600 36px Fredoka, sans-serif"; ctx.fillText(EVENT_HASHTAG, S / 2, S - m / 2 + 12);
+      },
+      film(ctx) {
+        ctx.fillStyle = "#111"; const m = S * 0.09; ctx.fillRect(0, 0, S, m); ctx.fillRect(0, S - m, S, m);
+        ctx.fillStyle = "#fff"; for (let x = 18; x < S - 10; x += 46) { ctx.fillRect(x, m * 0.28, 26, m * 0.42); ctx.fillRect(x, S - m + m * 0.28, 26, m * 0.42); }
+        ctx.fillStyle = "#ffcf5c"; ctx.textAlign = "center"; ctx.font = "700 34px Fredoka, sans-serif"; ctx.fillText(EVENT_HASHTAG, S / 2, S - m / 2 + 10);
+      },
+      sunset(ctx) {
+        const g = ctx.createLinearGradient(0, S * 0.62, 0, S); g.addColorStop(0, "rgba(255,150,90,0)"); g.addColorStop(1, "rgba(255,90,90,.55)");
+        ctx.fillStyle = g; ctx.fillRect(0, S * 0.55, S, S * 0.45); ctx.strokeStyle = "#ffb37a"; ctx.lineWidth = 10; ctx.strokeRect(20, 20, S - 40, S - 40);
+        ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "700 40px Fredoka, sans-serif"; ctx.fillText(EVENT_HASHTAG, S / 2, S - 50);
+      },
+      confetti(ctx) {
+        ctx.fillStyle = "#fff"; const m = S * 0.05; ctx.fillRect(0, 0, S, m); ctx.fillRect(0, S - m, S, m); ctx.fillRect(0, 0, m, S); ctx.fillRect(S - m, 0, m, S);
+        const colors = ["#ff2e88", "#feda75", "#25f4ee", "#7b2ff7"]; let seed = 42; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+        for (let i = 0; i < 26; i++) { ctx.fillStyle = colors[i % 4]; const x = rnd() * S, y = rnd() * S * 0.86 + m; if (x > m && x < S - m) ctx.fillRect(x, y, 14, 14); }
+        ctx.fillStyle = "#2b2b3a"; ctx.textAlign = "center"; ctx.font = "700 40px Fredoka, sans-serif"; ctx.fillText(EVENT_HASHTAG, S / 2, S - m / 2 + 12);
+      }
+    };
+
+    function render(canvas) {
+      if (!photo) return;
+      canvas.width = S; canvas.height = S;
+      const ctx = canvas.getContext('2d');
+      const scale = Math.max(S / photo.width, S / photo.height);
+      const w = photo.width * scale, h = photo.height * scale;
+      ctx.drawImage(photo, (S - w) / 2, (S - h) / 2, w, h);
+      frames[current](ctx);
+      // draw chosen emoji stickers
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = (S * 0.12) + "px serif";
+      stickers.forEach((em, i) => { const p = EMOJI_SLOTS[i % EMOJI_SLOTS.length]; ctx.fillText(em, p.x * S, p.y * S); });
+      ctx.textBaseline = "alphabetic";
+    }
+
+    // frame buttons
+    const labels = { polaroid: "Polaroid", gold: "Gold", neon: "Neon", hearts: "Hearts", pastel: "Pastel", film: "Film", sunset: "Sunset", confetti: "Confetti" };
+    const framesEl = document.getElementById('frames');
+    Object.keys(frames).forEach((k, idx) => {
+      const b = document.createElement('button'); b.textContent = labels[k];
+      if (idx === 0) b.classList.add('active');
+      b.onclick = () => { current = k;[...framesEl.children].forEach(c => c.classList.remove('active')); b.classList.add('active'); if (photo) render(document.getElementById('cv')); };
+      framesEl.appendChild(b);
+    });
+
+    // emoji buttons (toggle, max 6)
+    const emojisEl = document.getElementById('emojis');
+    EMOJI_CHOICES.forEach(em => {
+      const b = document.createElement('button'); b.textContent = em;
+      b.onclick = () => {
+        const i = stickers.indexOf(em);
+        if (i >= 0) { stickers.splice(i, 1); b.classList.remove('active'); }
+        else if (stickers.length < 6) { stickers.push(em); b.classList.add('active'); }
+        if (photo) render(document.getElementById('cv'));
+      };
+      emojisEl.appendChild(b);
+    });
+
+    document.getElementById('file').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return; const img = new Image();
+      img.onload = () => {
+        photo = img; document.getElementById('hint').style.display = 'none';
+        const cv = document.getElementById('cv'); cv.style.display = 'block'; render(cv);
+        document.getElementById('postBtn').disabled = false; document.getElementById('snapBtn').textContent = "Retake photo";
+      };
+      img.src = URL.createObjectURL(f);
+    });
+
+    function showStep(n) { ['step1', 'step2', 'step3', 'step4'].forEach((id, i) => document.getElementById(id).classList.toggle('on', i + 1 === n)); window.scrollTo(0, 0); }
+
+    // ---- celebration: confetti + message bubbles ----
+    function confettiBurst() {
+      const c = document.getElementById('confetti'); const r = c.getBoundingClientRect();
+      c.width = r.width; c.height = r.height; const ctx = c.getContext('2d');
+      const cols = ["#ff2e88", "#feda75", "#fa7e1e", "#7b2ff7", "#25f4ee"]; const parts = [];
+      for (let i = 0; i < 130; i++) parts.push({ x: c.width / 2, y: c.height * 0.28, vx: (Math.random() - .5) * 11, vy: Math.random() * -13 - 3, s: 6 + Math.random() * 7, col: cols[i % 5], rot: Math.random() * 6, vr: (Math.random() - .5) * .4 });
+      let t = 0; (function frame() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        parts.forEach(p => { p.vy += 0.4; p.x += p.vx; p.y += p.vy; p.rot += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.col; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.62); ctx.restore(); });
+        if (++t < 150) requestAnimationFrame(frame); else ctx.clearRect(0, 0, c.width, c.height);
+      })();
+    }
+    function showBubbles() {
+      const box = document.getElementById('bubbles'); box.innerHTML = '';
+      const msgs = ["Great looking today! 😄", "Looking nice! 😍", "Stay happy 🎉", "You shine ✨", "Love this! ❤️", "Gorgeous! 🌟"];
+      msgs.sort(() => Math.random() - .5).slice(0, 4).forEach((m, i) => {
+        const b = document.createElement('div'); b.className = 'bubble'; b.textContent = m;
+        b.style.left = (20 + Math.random() * 60) + '%'; b.style.animationDelay = (i * 0.55) + 's'; box.appendChild(b);
+      });
+    }
+    function celebrate() { render(document.getElementById('cv2')); showStep(3); setTimeout(() => { confettiBurst(); showBubbles(); }, 120); }
+
+    // ---- waiting / status poll ----
+    let pollTimer = null;
+    function pollStatus(id) {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        try {
+          const d = await (await fetch('/api/status/' + id)).json();
+          if (d.status === 'approved') { clearInterval(pollTimer); celebrate(); }
+          else if (d.status === 'rejected') { clearInterval(pollTimer); showStep(4); }
+        } catch (e) { }
+      }, 2500);
+    }
+
+    document.getElementById('postBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('postBtn'); btn.disabled = true; btn.textContent = "Sending…";
+      const data = document.getElementById('cv').toDataURL('image/jpeg', 0.85);
+      try {
+        const r = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: data }) });
+        const d = await r.json(); if (!r.ok) throw 0; showStep(2); pollStatus(d.id);
+      } catch (err) { alert("Couldn't send — please try again."); btn.disabled = false; btn.textContent = "Post to the wall"; }
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      const text = EVENT_TITLE + " " + EVENT_HASHTAG;
+      try {
+        const blob = await (await fetch(document.getElementById('cv2').toDataURL('image/jpeg', 0.9))).blob();
+        const file = new File([blob], "photo.jpg", { type: "image/jpeg" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+        if (navigator.share) { await navigator.share({ text }); return; } throw 0;
+      } catch (e) { try { await navigator.clipboard.writeText(text); alert("Hashtag copied! Paste it in your post."); } catch (_) { alert("Share " + EVENT_HASHTAG + " on your favourite app!"); } }
+    });
+
+    function resetForm() {
+      photo = null; stickers = [];
+      [...emojisEl.children].forEach(c => c.classList.remove('active'));
+      document.getElementById('cv').style.display = 'none'; document.getElementById('hint').style.display = 'block';
+      document.getElementById('postBtn').disabled = true; document.getElementById('postBtn').textContent = "Post to the wall";
+      document.getElementById('snapBtn').textContent = "Take / choose photo"; document.getElementById('file').value = ''; showStep(1);
+    }
+    document.getElementById('againBtn').addEventListener('click', resetForm);
+    document.getElementById('retryBtn').addEventListener('click', resetForm);
+  </script>
+</body>
+
+</html>

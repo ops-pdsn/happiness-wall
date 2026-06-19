@@ -1,0 +1,12 @@
+{
+  "name": "photo-wall",
+  "version": "1.0.0",
+  "description": "Live social photo wall for a DOOH screen (QR upload + moderation + big-screen wall).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

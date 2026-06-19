@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happiness Wall</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg0: #09071a;
+      --magenta: #ff2e88;
+      --purple: #7b2ff7;
+      --orange: #ff9a3d;
+      --cyan: #25f4ee;
+      --yellow: #feda75;
+      --cream: #fff7ec;
+      --insta: linear-gradient(135deg, #feda75, #fa7e1e, #d62976, #962fbf);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      font-family: Inter, system-ui, sans-serif;
+      color: var(--cream);
+      background: var(--bg0);
+      overflow: hidden
+    }
+
+    /* Instagram-neon glow background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -15%;
+      z-index: 0;
+      background:
+        radial-gradient(38% 38% at 16% 18%, rgba(255, 46, 136, .42), transparent 60%),
+        radial-gradient(42% 42% at 86% 14%, rgba(123, 47, 247, .42), transparent 60%),
+        radial-gradient(48% 48% at 78% 86%, rgba(37, 244, 238, .30), transparent 60%),
+        radial-gradient(42% 42% at 12% 90%, rgba(255, 154, 61, .36), transparent 60%);
+      filter: blur(40px);
+      animation: drift 20s ease-in-out infinite alternate
+    }
+
+    @keyframes drift {
+      to {
+        transform: translate(3%, -2%) scale(1.1)
+      }
+    }
+
+    .screen {
+      height: 100vh;
+      width: 100vw;
+      position: relative;
+      z-index: 1
+    }
+
+    #sky {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden
+    }
+
+    .floatEmoji {
+      position: absolute;
+      bottom: -60px;
+      font-size: 42px;
+      opacity: 0;
+      animation: rise linear forwards
+    }
+
+    @keyframes rise {
+      0% {
+        opacity: 0;
+        transform: translateY(0) scale(.7)
+      }
+
+      10% {
+        opacity: .9
+      }
+
+      90% {
+        opacity: .9
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-115vh) scale(1.1)
+      }
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .8s ease;
+      padding: 40px 50px;
+      z-index: 2
+    }
+
+    .slide.on {
+      opacity: 1;
+      visibility: visible
+    }
+
+    #slideInvite {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 34px
+    }
+
+    .inv-title {
+      font-family: Fredoka;
+      font-weight: 700;
+      font-size: clamp(40px, 6vw, 92px);
+      line-height: 1.05;
+      background: var(--insta);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent
+    }
+
+    .inv-sub {
+      font-size: clamp(18px, 2vw, 30px);
+      opacity: .9;
+      max-width: 920px
+    }
+
+    .inv-qr {
+      background: #fff;
+      padding: 22px;
+      border-radius: 24px;
+      box-shadow: 0 0 50px rgba(214, 41, 118, .55)
+    }
+
+    .inv-tag {
+      font-family: Fredoka;
+      font-size: clamp(22px, 2.4vw, 38px);
+      color: var(--cyan);
+      text-shadow: 0 0 18px rgba(37, 244, 238, .6)
+    }
+
+    #slideWall {
+      padding: 34px 44px
+    }
+
+    .wall-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0
+    }
+
+    .wall-title {
+      font-family: Fredoka;
+      font-weight: 700;
+      font-size: clamp(24px, 3vw, 46px);
+      background: var(--insta);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent
+    }
+
+    .mini-qr {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 16px;
+      padding: 8px 16px
+    }
+
+    .mini-qr-box {
+      background: #fff;
+      padding: 6px;
+      border-radius: 8px;
+      line-height: 0
+    }
+
+    .mini-qr .t {
+      font-size: clamp(12px, 1.1vw, 16px);
+      color: var(--cyan);
+      font-weight: 600
+    }
+
+    .wall {
+      flex: 1;
+      display: grid;
+      justify-content: center;
+      align-content: center;
+      gap: 14px;
+      margin-top: 18px
+    }
+
+    .tile {
+      background: #fff;
+      border-radius: 12px;
+      padding: 6%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 0 22px rgba(255, 46, 136, .25);
+      transform: rotate(var(--rot));
+      position: relative;
+      width: 100%;
+      height: 100%
+    }
+
+    .tile::before {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      width: 15%;
+      height: 5%;
+      transform: translateX(-50%) rotate(calc(var(--rot)*-1));
+      background: rgba(255, 255, 255, .55);
+      border-radius: 3px
+    }
+
+    .tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 7px;
+      display: block
+    }
+
+    .pop {
+      animation: pop .7s cubic-bezier(.2, 1.3, .4, 1)
+    }
+
+    @keyframes pop {
+      0% {
+        transform: rotate(var(--rot)) scale(.2);
+        opacity: 0
+      }
+
+      60% {
+        transform: rotate(var(--rot)) scale(1.08)
+      }
+
+      100% {
+        transform: rotate(var(--rot)) scale(1);
+        opacity: 1
+      }
+    }
+
+    .empty {
+      margin: auto;
+      text-align: center
+    }
+
+    .empty .big {
+      font-family: Fredoka;
+      font-size: clamp(40px, 7vw, 110px)
+    }
+
+    .empty p {
+      font-size: clamp(18px, 2vw, 30px);
+      opacity: .9;
+      margin-top: 8px
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      .pop,
+      .floatEmoji {
+        animation: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="sky"></div>
+  <div class="screen">
+    <div class="slide on" id="slideInvite">
+      <div class="inv-title">Join the <span id="evtName1">Happiness Wall</span></div>
+      <div class="inv-sub">Scan the code, pick a frame, snap a selfie — and see yourself on the big screen!</div>
+      <div class="inv-qr" id="qrBig"></div>
+      <div class="inv-tag" id="hashtag1">#HappinessWall</div>
+    </div>
+
+    <div class="slide" id="slideWall">
+      <div class="wall-head">
+        <div class="wall-title">The <span id="evtName2">Happiness Wall</span></div>
+        <div class="mini-qr">
+          <div class="mini-qr-box" id="qrSmall"></div>
+          <div class="t">Scan to join<br><span id="hashtag2">#HappinessWall</span></div>
+        </div>
+      </div>
+      <div class="wall" id="wall">
+        <div class="empty" id="empty">
+          <div class="big">📷✨</div>
+          <p>Be the first — scan the code to add your photo!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ====== EDIT THESE (match the phone page) ====== */
+    const EVENT_NAME = "Happiness Wall";
+    const EVENT_HASHTAG = "#HappinessWall";
+    const SLIDE_SECONDS = 8;
+    /* ============================================== */
+    document.getElementById('evtName1').textContent = EVENT_NAME;
+    document.getElementById('evtName2').textContent = EVENT_NAME;
+    document.getElementById('hashtag1').textContent = EVENT_HASHTAG;
+    document.getElementById('hashtag2').textContent = EVENT_HASHTAG;
+
+    const phoneURL = window.location.origin + '/';
+    new QRCode(document.getElementById('qrBig'), { text: phoneURL, width: 230, height: 230, correctLevel: QRCode.CorrectLevel.M });
+    new QRCode(document.getElementById('qrSmall'), { text: phoneURL, width: 86, height: 86, correctLevel: QRCode.CorrectLevel.M });
+
+    // ---- happiness emojis floating up like bubbles ----
+    const sky = document.getElementById('sky');
+    const SKY_EMOJIS = ["😄", "😍", "🥳", "❤️", "✨", "🎉", "🌈", "⭐", "😎", "🔥", "💖", "🌟"];
+    function spawnEmoji() {
+      const e = document.createElement('div'); e.className = 'floatEmoji'; e.textContent = SKY_EMOJIS[Math.floor(Math.random() * SKY_EMOJIS.length)];
+      e.style.left = Math.random() * 100 + '%'; const dur = 7 + Math.random() * 7;
+      e.style.animationDuration = dur + 's'; e.style.fontSize = (28 + Math.random() * 34) + 'px';
+      sky.appendChild(e); setTimeout(() => e.remove(), dur * 1000 + 200);
+    }
+    setInterval(spawnEmoji, 1100);
+
+    // slides
+    const slides = [document.getElementById('slideInvite'), document.getElementById('slideWall')];
+    let idx = 0; setInterval(() => { slides[idx].classList.remove('on'); idx = (idx + 1) % slides.length; slides[idx].classList.add('on'); }, SLIDE_SECONDS * 1000);
+
+    // wall
+    const wall = document.getElementById('wall'); const empty = document.getElementById('empty');
+    const tilt = {}; const seen = new Set();
+    function fitGrid(n) {
+      if (!n) return; const r = wall.getBoundingClientRect(), W = r.width, H = r.height, gap = 14; let best = { cols: 1, size: 0 };
+      for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols); const size = Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows); if (size > best.size) best = { cols, size }; }
+      wall.style.gridTemplateColumns = `repeat(${best.cols}, ${best.size}px)`; wall.style.gridAutoRows = `${best.size}px`;
+    }
+    async function refresh() {
+      let list; try { list = await (await fetch('/api/wall')).json(); } catch (e) { return; }
+      empty.style.display = list.length ? 'none' : 'block';
+      [...wall.querySelectorAll('.tile')].forEach(t => t.remove()); fitGrid(list.length);
+      list.forEach(p => {
+        if (tilt[p.id] === undefined) tilt[p.id] = (Math.random() * 8 - 4);
+        const tile = document.createElement('div'); tile.className = 'tile'; tile.style.setProperty('--rot', tilt[p.id] + 'deg');
+        const img = new Image(); img.src = '/uploads/' + p.filename; tile.appendChild(img);
+        if (!seen.has(p.id)) {
+          tile.classList.add('pop'); seen.add(p.id);
+          for (let k = 0; k < 6; k++) setTimeout(spawnEmoji, k * 120);
+        }   // little emoji burst on new photo
+        wall.appendChild(tile);
+      });
+    }
+
+    refresh();
+    setInterval(refresh, 4000);                     // fallback polling
+    try { const es = new EventSource('/api/events'); es.onmessage = () => refresh(); } catch (e) { }   // instant updates
+    window.addEventListener('resize', () => fitGrid(document.querySelectorAll('.tile').length));
+  </script>
+</body>
+
+</html>
